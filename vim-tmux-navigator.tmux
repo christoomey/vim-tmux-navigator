@@ -26,13 +26,19 @@ declare vim_pattern='(\S+/)?g?\.?(view|l?n?vim?x?|fzf)(diff)?(-wrapped)?'
 
 bind_key_vim() {
   local key tmux_cmd is_vim tmux_navigator_disable_when_zoomed
+  local process_column=comm trailing_args=''
   key="$1"
   tmux_cmd="$2"
 
   vim_pattern="$(get_tmux_option "@vim_navigator_pattern" "${vim_pattern}")"
 
-  is_vim="ps -o state= -o comm= -t '#{pane_tty}' \
-      | grep -iqE '^[^TXZ ]+ +"@vim_navigator_pattern"$'"
+  if [[ -n ${TERMUX_VERSION:-} ]]; then
+    # Termux can truncate the executable path in the comm column.
+    process_column=args
+    trailing_args='([[:blank:]].*)?'
+  fi
+  is_vim="ps -o state= -o ${process_column}= -t '#{pane_tty}' \
+      | grep -iqE '^[^TXZ ]+ +@vim_navigator_pattern${trailing_args}$'"
   is_vim="$(get_tmux_option "@vim_navigator_check" "${is_vim}")"
   is_vim="${is_vim//@vim_navigator_pattern/${vim_pattern}}"
 

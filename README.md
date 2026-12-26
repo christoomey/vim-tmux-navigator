@@ -562,6 +562,20 @@ running, so if vim is running in say /dev/pts/<N> in a container and there is a
 tmux pane (not running vim) in /dev/pts/<N> on the host system, then without
 the patch above vim-tmux-navigator will think vim is running when its not.
 
+### Neovim is not detected in Termux
+
+Termux can truncate the executable name in `ps -o comm=`. If you set up the
+tmux bindings manually, use `args=` and allow arguments after the executable:
+
+```tmux
+vim_pattern='(\S+/)?g?\.?(view|l?n?vim?x?|fzf)(diff)?(-wrapped)?'
+is_vim="ps -o state= -o args= -t '#{pane_tty}' \
+    | grep -iqE '^[^TXZ ]+ +${vim_pattern}([[:blank:]].*)?$'"
+```
+
+The plugin's tmux script uses this check automatically when `TERMUX_VERSION`
+is available.
+
 ### It Still Doesn't Work!!!
 
 The tmux configuration uses an inlined grep pattern match to help determine if
